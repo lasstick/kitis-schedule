@@ -7,7 +7,7 @@
   <title>Расписание — КИТИС</title>
 
   <meta name="description" content="Расписание занятий учебной группы. Работает офлайн.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#07070a">
 
   <!-- iOS PWA -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +15,8 @@
   <meta name="apple-mobile-web-app-title" content="Расписание">
 
   <link rel="manifest" href="./manifest.json">
+  <link rel="preload" href="./fonts/nunito-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <script>
@@ -83,7 +85,9 @@
           </div>
           <div id="today-list" class="lesson-list"></div>
           <div id="today-empty" class="empty-state" hidden>
-            <div class="empty-icon" aria-hidden="true">◻</div>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+            </div>
             <div class="empty-title">Пар нет</div>
             <div class="empty-subtitle">Можно отдохнуть</div>
           </div>
@@ -100,7 +104,9 @@
           <div id="week-label" class="week-label"></div>
           <div id="week-list" class="lesson-list"></div>
           <div id="week-empty" class="empty-state" hidden>
-            <div class="empty-icon" aria-hidden="true">◻</div>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+            </div>
             <div class="empty-title">Пар нет</div>
             <div class="empty-subtitle">В этот день занятий нет</div>
           </div>

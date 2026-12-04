@@ -169,7 +169,7 @@
     localStorage.setItem(LS.theme, safeTheme);
 
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", safeTheme === "light" ? "#f2f2f7" : "#000000");
+    if (meta) meta.setAttribute("content", safeTheme === "light" ? "#f4f4f8" : "#07070a");
 
     const toggle = $("#theme-toggle");
     if (toggle) toggle.setAttribute("aria-checked", safeTheme === "light" ? "true" : "false");
@@ -445,6 +445,7 @@
   function createLessonCard(lesson) {
     const card = document.createElement("article");
     card.className = "lesson-card";
+    card.dataset.type = lesson.lesson_type || "other";
 
     const time = document.createElement("div");
     time.className = "lesson-time";
@@ -488,7 +489,7 @@
     const typeLabel = lessonTypeLabel(lesson.lesson_type);
     if (typeLabel) {
       const badge = document.createElement("span");
-      badge.className = "badge";
+      badge.className = `badge badge--${lesson.lesson_type || "other"}`;
       badge.textContent = typeLabel;
       badges.appendChild(badge);
     }
@@ -602,10 +603,32 @@
       label.textContent = `${capitalize(formatWeekday(selectedDay))}, ${formatLongDate(selectedDay)}`;
     }
 
+    // Для будущих недель, которые ещё не опубликованы, показываем понятный текст.
+    const weekStartIso = isoDate(state.weekStart);
+    const weekEndIso = isoDate(addDays(state.weekStart, 7));
+    const weekHasLessons = state.lessons.some(
+      (lesson) => lesson.date >= weekStartIso && lesson.date < weekEndIso,
+    );
+    const weekEmpty = $("#week-empty");
+    if (weekEmpty) {
+      const title = weekEmpty.querySelector(".empty-title");
+      const subtitle = weekEmpty.querySelector(".empty-subtitle");
+      const isFutureWeek = state.weekStart > startOfWeek(new Date());
+      if (!weekHasLessons && isFutureWeek) {
+        if (title) title.textContent = "Пока не опубликовано";
+        if (subtitle) {
+          subtitle.textContent = "Расписание на эту неделю появится автоматически";
+        }
+      } else {
+        if (title) title.textContent = "Пар нет";
+        if (subtitle) subtitle.textContent = "В этот день занятий нет";
+      }
+    }
+
     renderLessonList(
       $("#week-list"),
       lessonsForDate(state.selectedDate),
-      $("#week-empty"),
+      weekEmpty,
     );
   }
 

@@ -38,11 +38,12 @@ jobs:
           SUPABASE_URL="${SUPABASE_URL%/}"
 
           rm -rf dist
-          mkdir -p dist/icons
+          mkdir -p dist/icons dist/fonts
 
           cp index.html admin.html styles.css app.js admin.js pwa.js \
              manifest.json service-worker.js dist/
           cp icons/* dist/icons/
+          cp fonts/* dist/fonts/
           cp config.example.js dist/
 
           cat > dist/config.js <<EOF

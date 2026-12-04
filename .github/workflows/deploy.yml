@@ -1,0 +1,81 @@
+name: Deploy PWA to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build static site
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Добавьте secrets SUPABASE_URL и SUPABASE_ANON_KEY в настройках репозитория."
+            exit 1
+          fi
+
+          # Убираем слэш в конце, чтобы не получить //functions/v1.
+          SUPABASE_URL="${SUPABASE_URL%/}"
+
+          rm -rf dist
+          mkdir -p dist/icons
+
+          cp index.html admin.html styles.css app.js admin.js pwa.js \
+             manifest.json service-worker.js dist/
+          cp icons/* dist/icons/
+          cp config.example.js dist/
+
+          cat > dist/config.js <<EOF
+          window.APP_CONFIG = {
+            SUPABASE_URL: "${SUPABASE_URL}",
+            SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY}",
+            FUNCTIONS_URL: "${SUPABASE_URL}/functions/v1",
+          };
+          EOF
+
+          # Новый SW на каждый деплой: браузер увидит обновление и
+          # пересоберёт офлайн-кеш. Иначе старые файлы жили бы вечно.
+          sed -i "s/kitis-v1/kitis-${GITHUB_SHA::8}/g" dist/service-worker.js
+
+          touch dist/.nojekyll
+
+          echo "Собрано файлов: $(find dist -type f | wc -l)"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

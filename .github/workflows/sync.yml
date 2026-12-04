@@ -1,0 +1,42 @@
+name: Sync schedule from KITIS
+
+on:
+  schedule:
+    # Каждые 30 минут. GitHub может задерживать запуск на несколько минут.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kitis-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Trigger sync-schedule
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SYNC_SECRET" ]; then
+            echo "::error::Добавьте secrets SUPABASE_URL и SYNC_SECRET в настройках репозитория."
+            exit 1
+          fi
+
+          SUPABASE_URL="${SUPABASE_URL%/}"
+
+          curl --fail-with-body \
+            --retry 2 --retry-delay 10 --retry-all-errors --max-time 600 \
+            -X POST "$SUPABASE_URL/functions/v1/sync-schedule" \
+            -H "Content-Type: application/json" \
+            -H "x-sync-token: $SYNC_SECRET" \
+            -d '{}'

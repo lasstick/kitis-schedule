@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Расписание — КИТИС</title>
+
+  <meta name="description" content="Расписание занятий учебной группы. Работает офлайн.">
+  <meta name="theme-color" content="#000000">
+
+  <!-- iOS PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Расписание">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("kitis.theme");
+      document.documentElement.dataset.theme = savedTheme === "light" ? "light" : "dark";
+    } catch (error) {}
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <div id="offline-banner" class="offline-banner" hidden>
+      Нет сети — показано последнее сохранённое расписание
+    </div>
+
+    <!-- ================= ОНБОРДИНГ ================= -->
+    <section id="onboarding" class="screen onboarding" hidden>
+      <div class="onboarding-inner">
+        <div class="brand-mark" aria-hidden="true">
+          <span>Р</span>
+        </div>
+        <h1 class="onboarding-title">Выберите группу</h1>
+        <p class="onboarding-subtitle">Один раз. Приложение запомнит выбор.</p>
+
+        <label class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="group-search"
+            class="search-input"
+            type="search"
+            inputmode="search"
+            autocomplete="off"
+            placeholder="Поиск по названию"
+            aria-label="Поиск группы"
+          >
+        </label>
+
+        <div id="group-list" class="group-list" role="listbox" aria-label="Список групп"></div>
+        <p id="groups-status" class="muted small" hidden></p>
+
+        <button id="confirm-group" class="primary-btn" type="button" disabled>
+          Это моя группа
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= ОСНОВНОЕ ПРИЛОЖЕНИЕ ================= -->
+    <div id="main" class="screen main" hidden>
+      <header class="topbar">
+        <div class="topbar-text">
+          <div id="topbar-kicker" class="topbar-kicker">Сегодня</div>
+          <h1 id="topbar-title" class="topbar-title">Расписание</h1>
+        </div>
+        <button id="group-pill" class="group-pill" type="button" title="Сменить группу">
+          <span id="group-pill-text">—</span>
+        </button>
+      </header>
+
+      <main class="content">
+        <!-- Сегодня -->
+        <section id="screen-today" class="tab-screen" aria-labelledby="topbar-title">
+          <div class="date-hero">
+            <div id="today-weekday" class="date-weekday">—</div>
+            <div id="today-date" class="date-full">—</div>
+          </div>
+          <div id="today-list" class="lesson-list"></div>
+          <div id="today-empty" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">◻</div>
+            <div class="empty-title">Пар нет</div>
+            <div class="empty-subtitle">Можно отдохнуть</div>
+          </div>
+        </section>
+
+        <!-- Неделя -->
+        <section id="screen-week" class="tab-screen" hidden>
+          <div class="week-nav">
+            <button id="prev-week" class="week-nav-button" type="button" aria-label="Предыдущая неделя">‹</button>
+            <div id="week-range" class="week-nav-label">—</div>
+            <button id="next-week" class="week-nav-button" type="button" aria-label="Следующая неделя">›</button>
+          </div>
+          <div id="week-strip" class="week-strip" role="tablist" aria-label="Дни недели"></div>
+          <div id="week-label" class="week-label"></div>
+          <div id="week-list" class="lesson-list"></div>
+          <div id="week-empty" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">◻</div>
+            <div class="empty-title">Пар нет</div>
+            <div class="empty-subtitle">В этот день занятий нет</div>
+          </div>
+        </section>
+
+        <!-- Настройки -->
+        <section id="screen-settings" class="tab-screen" hidden>
+          <div class="settings-card">
+            <div class="settings-row">
+              <span class="settings-label">Группа</span>
+              <strong id="settings-group" class="settings-value">—</strong>
+            </div>
+            <button id="change-group" class="settings-button" type="button">Сменить группу</button>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-row">
+              <span class="settings-label">Последняя синхронизация</span>
+              <strong id="settings-last-sync" class="settings-value">—</strong>
+            </div>
+            <button id="refresh-now" class="settings-button" type="button">
+              <span id="refresh-label">Обновить сейчас</span>
+            </button>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-row">
+              <span class="settings-label">Тема</span>
+              <button id="theme-toggle" class="switch" type="button" role="switch" aria-checked="false">
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-card settings-card--plain">
+            <a class="settings-link" href="./admin.html">Админка</a>
+          </div>
+
+          <p class="version-note">Расписание КИТИС · офлайн-режим</p>
+        </section>
+      </main>
+
+      <nav class="tabbar" aria-label="Навигация">
+        <button class="tab is-active" type="button" data-tab="today" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="5" width="16" height="15" rx="4"></rect>
+            <path d="M8 3v4M16 3v4M4 10h16"></path>
+          </svg>
+          <span>Сегодня</span>
+        </button>
+        <button class="tab" type="button" data-tab="week">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="5" width="16" height="15" rx="4"></rect>
+            <path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h3M13 14h3M13 17h3"></path>
+          </svg>
+          <span>Неделя</span>
+        </button>
+        <button class="tab" type="button" data-tab="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"></path>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06A2 2 0 1 1 4.18 16.93l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 7.07 4.18l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.2.6.7 1 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"></path>
+          </svg>
+          <span>Настройки</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ================= НАСТРОЙКА ================= -->
+    <section id="setup" class="screen setup" hidden>
+      <div class="setup-inner">
+        <div class="brand-mark brand-mark--small" aria-hidden="true"><span>Р</span></div>
+        <h1>Нужна настройка</h1>
+        <p>Откройте <code>config.js</code> и вставьте:</p>
+        <ul>
+          <li><code>SUPABASE_URL</code></li>
+          <li><code>SUPABASE_ANON_KEY</code></li>
+        </ul>
+        <p class="muted small">Значения — в Supabase → Project Settings → API.</p>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <script src="./config.js"></script>
+  <script src="./pwa.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

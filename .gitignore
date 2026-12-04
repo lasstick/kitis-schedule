@@ -1,0 +1,15 @@
+# Локальные файлы и секреты
+.env
+.env.local
+supabase/functions/.env
+config.local.js
+
+# Служебное
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
+
+# Анализ исходного сайта — не нужен в репозитории
+_analysis/
+94.72.18.202_files/

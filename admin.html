@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Админка — Расписание КИТИС</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("kitis.theme");
+      document.documentElement.dataset.theme = savedTheme === "light" ? "light" : "dark";
+    } catch (error) {}
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="admin-body">
+  <div class="app" style="max-width:none;border-radius:0;box-shadow:none;border:0;overflow:visible;background:var(--bg)">
+    <!-- ================= ВХОД ================= -->
+    <section id="login-screen" class="login-screen" hidden>
+      <div class="login-card">
+        <div class="brand-mark brand-mark--small" aria-hidden="true"><span>Р</span></div>
+        <h1>Админка</h1>
+        <p>Введите пароль администратора. Он хранится в секретах Supabase.</p>
+
+        <form id="login-form" autocomplete="off">
+          <input
+            id="password"
+            class="admin-input"
+            type="password"
+            inputmode="text"
+            autocomplete="current-password"
+            placeholder="Пароль"
+            aria-label="Пароль администратора"
+          >
+          <p id="login-error" class="login-error" role="alert"></p>
+          <button id="login-button" class="btn btn--primary" style="width:100%" type="submit">
+            Войти
+          </button>
+        </form>
+
+        <p class="admin-note">
+          Пароль задаётся командой <code>supabase secrets set ADMIN_PASSWORD=...</code>.
+          В браузере хранится только подписанный токен на 12 часов.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= АДМИНКА ================= -->
+    <div id="admin-screen" class="admin-app" hidden>
+      <header class="admin-topbar">
+        <div>
+          <h1 class="admin-title">Расписание</h1>
+          <p class="admin-subtitle">Ручные правки и синхронизация</p>
+        </div>
+        <div class="admin-topbar-actions">
+          <button id="sync-button" class="btn" type="button">Синхронизировать</button>
+          <button id="logout-button" class="btn btn--ghost" type="button">Выйти</button>
+        </div>
+      </header>
+
+      <div class="admin-toolbar">
+        <div class="week-nav">
+          <button id="prev-week" type="button" aria-label="Предыдущая неделя">‹</button>
+          <span id="week-label">—</span>
+          <button id="next-week" type="button" aria-label="Следующая неделя">›</button>
+        </div>
+
+        <select id="group-filter" class="admin-select" aria-label="Фильтр по группе">
+          <option value="">Все группы</option>
+        </select>
+
+        <button id="add-button" class="btn btn--primary" type="button">+ Пара</button>
+      </div>
+
+      <div id="stats" class="admin-stats"></div>
+
+      <div id="lessons-root"></div>
+
+      <p class="admin-note">
+        Пара, созданная или изменённая здесь, помечается как ручная — синхронизация
+        её не перезапишет. «Удаление» синхронизированной пары скрывает её до ручного
+        восстановления через БД.
+      </p>
+    </div>
+
+    <!-- ================= МОДАЛКА ================= -->
+    <div id="modal" class="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <h2 id="modal-title">Пара</h2>
+        <form id="lesson-form">
+          <input id="lesson-id" type="hidden">
+
+          <div class="form-grid">
+            <div class="form-field form-field--full">
+              <label for="lesson-group">Группа</label>
+              <select id="lesson-group" class="admin-select" required></select>
+            </div>
+
+            <div class="form-field">
+              <label for="lesson-date">Дата</label>
+              <input id="lesson-date" class="admin-input" type="date" required>
+            </div>
+
+            <div class="form-field">
+              <label for="lesson-type">Тип</label>
+              <select id="lesson-type" class="admin-select">
+                <option value="other">Другое</option>
+                <option value="lecture">Лекция</option>
+                <option value="seminar">Семинар / практика</option>
+                <option value="lab">Лаборатория</option>
+                <option value="exam">Экзамен / зачёт</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="lesson-start">Начало</label>
+              <input id="lesson-start" class="admin-input" type="time" required>
+            </div>
+
+            <div class="form-field">
+              <label for="lesson-end">Конец</label>
+              <input id="lesson-end" class="admin-input" type="time" required>
+            </div>
+
+            <div class="form-field form-field--full">
+              <label for="lesson-subject">Предмет</label>
+              <input id="lesson-subject" class="admin-input" type="text" required>
+            </div>
+
+            <div class="form-field">
+              <label for="lesson-teacher">Преподаватель</label>
+              <input id="lesson-teacher" class="admin-input" type="text">
+            </div>
+
+            <div class="form-field">
+              <label for="lesson-room">Аудитория</label>
+              <input id="lesson-room" class="admin-input" type="text">
+            </div>
+
+            <div class="form-field">
+              <label for="lesson-subgroup">Подгруппа</label>
+              <select id="lesson-subgroup" class="admin-select">
+                <option value="all">Все</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+              </select>
+            </div>
+          </div>
+
+          <p id="form-error" class="login-error" role="alert"></p>
+
+          <div class="modal-actions">
+            <button id="cancel-modal" class="btn btn--ghost" type="button">Отмена</button>
+            <button id="save-lesson" class="btn btn--primary" type="submit">Сохранить</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <script src="./config.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>

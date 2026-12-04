@@ -1,0 +1,13 @@
+# Supabase CLI config.
+# Если у вас уже есть свой config.toml — просто добавьте секции [functions.*].
+
+project_id = "kitis-schedule"
+
+[functions.sync-schedule]
+verify_jwt = false
+
+[functions.admin-action]
+verify_jwt = false
+
+[functions.public-sync]
+verify_jwt = false

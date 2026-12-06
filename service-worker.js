@@ -9,7 +9,7 @@
 //   • Библиотека Supabase с CDN кешируется, чтобы работал офлайн-запуск.
 // ============================================================
 
-const VERSION = "kitis-v1";
+const VERSION = "kitis-v2-2026-12-06-fix";
 const APP_SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 

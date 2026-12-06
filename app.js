@@ -722,7 +722,19 @@
         body: {},
       });
 
-      if (error) throw error;
+      // supabase-js кладёт тело ошибки в error.context (Response).
+      if (error) {
+        let detail = "";
+        try {
+          const body = await error.context?.json?.();
+          if (body?.error) detail = body.error;
+          else if (body?.message) detail = body.message;
+        } catch {
+          // ignore
+        }
+        if (detail) throw new Error(detail);
+        throw error;
+      }
       if (!data?.ok) throw new Error(data?.error || "Синхронизация не удалась");
 
       if (data.skipped) {
@@ -740,7 +752,12 @@
       await loadLastSync();
     } catch (error) {
       console.warn("refreshNow:", error);
-      showToast(`Не удалось обновить: ${error.message || error}`);
+      const msg = String(error?.message || error || "");
+      if (/Failed to send a request to the Edge Function|Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+        showToast("Не удалось связаться с сервером. Проверьте интернет и попробуйте ещё раз.");
+      } else {
+        showToast(`Не удалось обновить: ${msg}`);
+      }
     } finally {
       button.disabled = false;
       label.textContent = "Обновить сейчас";

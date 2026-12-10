@@ -130,7 +130,7 @@ async function sha256Hex(input: string): Promise<string> {
     .join("");
 }
 
-// ----------------------------- windows-1251 -----------------------------
+// ----------------------------- windows-1251 / utf-8 -----------------------------
 
 // Таблица для 0x80–0xFF. Нужна, если в окружении нет ICU-декодера.
 const CP1251_TABLE =
@@ -159,6 +159,24 @@ function decodeCp1251(bytes: Uint8Array): string {
   }
 }
 
+function decodeHtml(bytes: Uint8Array, contentType = ""): string {
+  const header = contentType.toLowerCase();
+  if (header.includes("windows-1251") || header.includes("cp1251")) {
+    return decodeCp1251(bytes);
+  }
+
+  // Сначала пробуем UTF-8: сайт мог переключиться с cp1251 на UTF-8.
+  try {
+    const utf8 = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const metaCharset = utf8.match(/charset\s*=\s*["']?\s*([\w-]+)/i)?.[1]?.toLowerCase() ?? "";
+    if (metaCharset.includes("1251")) return decodeCp1251(bytes);
+    return utf8;
+  } catch {
+    // Байт-последовательность не является валидным UTF-8 — это cp1251.
+    return decodeCp1251(bytes);
+  }
+}
+
 // ----------------------------- загрузка -----------------------------
 
 async function fetchHtml(url: string): Promise<string> {
@@ -180,7 +198,7 @@ async function fetchHtml(url: string): Promise<string> {
 
       if (!response.ok) throw new Error(`HTTP ${response.status} для ${url}`);
       const buffer = await response.arrayBuffer();
-      return decodeCp1251(new Uint8Array(buffer));
+      return decodeHtml(new Uint8Array(buffer), response.headers.get("content-type") ?? "");
     } catch (error) {
       lastError = error;
       if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
